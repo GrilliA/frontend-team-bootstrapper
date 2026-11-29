@@ -1,0 +1,1 @@
+PASS: byte-identical Python/Node fingerprints (binary/unicode/symlink/mode/deletion/untracked/ignored) and v2 run continuation

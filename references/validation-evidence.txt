@@ -1,0 +1,38 @@
+✔ quick run succeeds without touching project files (580.440125ms)
+✔ active run pointers partition projects; duplicate start is refused (262.793125ms)
+✔ dependencies gate work and DAG cycle is rejected (330.192209ms)
+✔ writer conflicts block overlap while disjoint paths proceed (401.9235ms)
+✔ missing evidence, blank writers, and mismatched result owners are rejected (497.2955ms)
+✔ failed checks consume retry budget, escalate at cap, and resume preserves attempts (773.634416ms)
+✔ zero retry budget blocks second attempt (385.767833ms)
+✔ repository changes make task evidence stale (441.792584ms)
+✔ finish rechecks stale evidence and accepts partial status (524.295541ms)
+✔ standard completion requires an independent review (831.267875ms)
+✔ self review is rejected (636.171833ms)
+✔ qa-only policy forbids app writes (248.769208ms)
+✔ traversal, project id traversal, and logs under repo are refused (300.957333ms)
+✔ event ingestion validates JSON/provider, redacts messages, and rejects absent/finished run (458.307792ms)
+✔ check preserves real exit codes and redacts output while keeping logs valid (402.876ms)
+✔ timed out checks return 124 and block task (401.737459ms)
+✔ config validates isolation and staging never overwrites or stages inside repo (275.8645ms)
+✔ symlink QA root, nested repo, and non-root Git path are rejected (172.291584ms)
+✔ normalized path aliases cannot evade ownership (312.356208ms)
+✔ qa-only still requires explicit paths for a writer (202.032667ms)
+✔ failure analysis records diagnosis without consuming retry budget (384.916292ms)
+✔ recursive redaction keeps structured JSON serializable (0.282542ms)
+✔ external QA repository fingerprint invalidates check evidence (474.200208ms)
+✔ scan finds nested and parent instructions without modifying repository (130.835667ms)
+✔ event CLI honors the 64 KiB input limit (196.473791ms)
+✔ project lock serializes concurrent runs and explicit unlock removes dead lock (1669.255333ms)
+✔ unlock refuses a live writer or a live recorded check process (229.502375ms)
+✔ output limit and missing executable cannot produce successful checks (447.606916ms)
+✔ event ingestion saves selected fields only and never completes a task (265.079375ms)
+✔ scan refuses an existing dangling symlink instead of creating its repository target (147.468917ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12638.033541

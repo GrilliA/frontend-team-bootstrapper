@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frontend Team Bootstrapper"
+  short_description: "Configura team e workflow FE per ogni repository"
+  default_prompt: "Usa $frontend-team-bootstrapper per analizzare questo repository e configurare team FE, workflow e QA esterno rispettando le istruzioni locali."

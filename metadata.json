@@ -1,0 +1,32 @@
+{
+  "name": "frontend-team-bootstrapper",
+  "version": "2.1.0",
+  "schema_version": 2,
+  "providers": [
+    "codex",
+    "claude-code",
+    "manual"
+  ],
+  "default_provider": "codex",
+  "native_registration": "not-performed",
+  "runtime": "Node.js >=22; tested on macOS with Node 24.18.0",
+  "dependencies": "Node.js built-in modules only",
+  "source_zip_sha256": "b30bb6d154b393cd1340b08f1aa7089b257f8810c73cf2604cebfe13a1f5bdce",
+  "original_skill_recovered": true,
+  "installation": "Installed JavaScript update authorized 2026-11-03; previous Python version backed up",
+  "original_files_sha256": {
+    "SKILL.md": "c7aa4c4756de8c3886e03aeaa292422a32f8f66f2635522cdc1b59d7c98b2e6e",
+    "agents/openai.yaml": "c050e7674ce3c65bd5cdfc447d5c63bee114953bd590a8df4b3512799d5b8ec1",
+    "references/discovery.md": "c7d444ad759aea28cb404b3e77043ab1714c83aab21e9e979f0af41ced39d1b8",
+    "references/generation.md": "4b73c5ad237c6cb1eaca67a919622774e655aeaffdc7e218a1c9ad449a625292",
+    "references/qa.md": "0f4dc58e277dd8a94ab5b96b2ccecc0c5ec76d09a117154d06383c0d17402b74",
+    "references/recovery.md": "cd73ed27b096281a2e6ac913a7bbe918178a11074573224695f8ae324e3f74b5",
+    "references/workflows.md": "4daf74637fc43c0e4c754f4f119adb234b8af71491187fdf09017d0546aae9fb"
+  },
+  "runtime_entrypoints": [
+    "scripts/obs_run.mjs",
+    "scripts/validate_config.mjs"
+  ],
+  "event_ingestion": "obs_run.mjs event",
+  "test_count": 30
+}

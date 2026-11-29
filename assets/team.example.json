@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "provider": "codex",
+  "risk": "standard",
+  "max_retries": 2,
+  "max_parallel_writers": 1,
+  "models": {
+    "inherit": "inherit",
+    "economy": "inherit",
+    "capable": "inherit"
+  },
+  "role_models": {
+    "orchestrator": "inherit",
+    "fe-developer": "inherit",
+    "design-analyst": "inherit",
+    "qa-engineer": "inherit",
+    "visual-qa": "inherit",
+    "reviewer": "inherit",
+    "failure-analyzer": "inherit"
+  },
+  "projects": [
+    {
+      "id": "panel",
+      "repo": "/example/work/panel",
+      "context_file": "/example/bootstrap/panel-context.md",
+      "qa_root": "/example/qa/panel",
+      "obs_root": "/example/agent-observability",
+      "commands": {}
+    },
+    {
+      "id": "webmail",
+      "repo": "/example/work/webmail",
+      "context_file": "/example/bootstrap/webmail-context.md",
+      "qa_root": "/example/qa/webmail",
+      "obs_root": "/example/agent-observability",
+      "commands": {}
+    }
+  ]
+}
