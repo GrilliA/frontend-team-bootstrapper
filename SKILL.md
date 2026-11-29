@@ -2,7 +2,7 @@
 name: frontend-team-bootstrapper
 description: Configura o aggiorna un team frontend specifico per repository, con workflow e QA esterno, usando Codex come adapter prioritario o Claude Code. Usa per bootstrap del team su Panel, Webmail o altri progetti; non per una normale modifica frontend.
 metadata:
-  version: "2.1.0"
+  version: "3.0.0"
 ---
 
 # Frontend Team Bootstrapper
@@ -33,7 +33,7 @@ Separa Panel e Webmail: contesto, root, comandi e auth distinti. Le root QA sono
 esterne a tutti i repository. I log condividono il formato, non credenziali o dati.
 
 Prepara team.json esplicito, validalo con `scripts/validate_config.mjs --config FILE`.
-`scripts/validate_config.mjs stage` genera un bundle portabile in una directory nuova esterna:
+`scripts/validate_config.mjs stage` genera dai `templates/` il bundle con il layout del repository (orchestration-core, frontend-orchestrator e, se `stacks` include `be`, backend-orchestrator, adapter Claude Code e subagent) in una directory nuova esterna:
 non installa nulla e non sovrascrive repository o output precedenti. Per l'applicazione
 manuale usa confronto e manifest; preserva personalizzazioni e backup recuperabili.
 Non aggiornare orchestratori di altri progetti fuori scope.

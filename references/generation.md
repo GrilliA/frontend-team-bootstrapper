@@ -5,26 +5,16 @@
 Usa la directory skill già riconosciuta nel progetto; in assenza di convenzioni verifica quella supportata dall'host (la documentazione attuale usa `.agents/skills`). Set compatto di partenza:
 
 ```text
-<repo>/<directory-skill>/frontend-orchestrator/
-  SKILL.md
-  agents/openai.yaml
-  references/
-    project-context.md
-    roles.md
-    workflows.md        # i quattro workflow come sezioni, più «Prova prima del codice»
-    spec.md             # file per task, proposta C/I/L, prova prima del codice, review in due fasi
-    verification-cases.md
-    review-checklist.md
-    quality-gates.md
-    reporting.md
-    recovery.md
-    bootstrap-manifest.json
-<qa-esterno-concordato>/
-  package.json
-  <lockfile package manager scelto>
-  playwright.config.ts
-  .gitignore
+<repo>/<skills_dir>/                      # default .codex/skills
+  orchestration-core/                     # core, spec, handoff, reporting, recovery, observability, obs_run.mjs
+  frontend-orchestrator/                  # SKILL.md (Codex) e references/ dello stack + link al core
+  backend-orchestrator/                   # solo se stacks include "be"
+<repo>/.claude/skills/<stack>/SKILL.md    # adapter Claude Code; references/ e scripts/ sono link simbolici
+<repo>/.claude/agents/                    # fe-*, be-*, failure-analyzer
+<qa-esterno-concordato>/                  # solo se autorizzato
 ```
+
+I file nascono dai template in [templates/](../templates/orchestration-core/README.md), compilati da `scripts/validate_config.mjs stage`; le sezioni `<da compilare>` (fonti, comandi, permessi dello stack, skill locali, voci di checklist) si completano con la discovery prima di applicare il bundle.
 
 Non creare directory vuote in anticipo. Test, fixture, baseline e report nascono solo quando autorizzati e necessari. Se l'utente vuole quattro skill invocabili, genera entrypoint sottili con contesto condiviso; se esistono equivalenti, integra o collega quelli.
 

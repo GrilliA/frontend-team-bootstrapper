@@ -25,7 +25,17 @@
       "context_file": "/example/bootstrap/panel-context.md",
       "qa_root": "/example/qa/panel",
       "obs_root": "/example/agent-observability",
-      "commands": {}
+      "commands": {},
+      "stacks": [
+        "fe",
+        "be"
+      ],
+      "skills_dir": ".codex/skills",
+      "notes_dir": "local-notes",
+      "languages": [
+        "it",
+        "en"
+      ]
     },
     {
       "id": "webmail",

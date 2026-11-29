@@ -31,3 +31,7 @@ Documentazione ufficiale consultata:
 
 Nessuna registrazione nativa automatica e nessuna promessa di notifiche background.
 La migrazione richiede fermare i vecchi writer prima di usare il nuovo lock a directory.
+
+## 3.0.0
+
+Generazione da `templates/`: core condiviso (spec C/I/L, prova prima del codice, review in due fasi, file per task), orchestratori frontend e backend, adapter Claude Code e subagent, ricavati in forma generica da un orchestratore usato in produzione su un progetto Rails/React. L'intervista chiede dove vanno i test; `install.sh` installa per Codex e Claude Code.

@@ -18,6 +18,10 @@ sono assoluti. `--no-path-check` serve solo a verificare lo schema di un esempio
 | qa_root | directory esterna isolata per progetto, oppure null se da chiarire |
 | obs_root | directory esterna; condivisibile tramite partizionamento per project ID |
 | commands | nome → lista argv verificata; non eseguita automaticamente |
+| stacks | `["fe"]` o `["fe","be"]`: orchestratori da generare (default fe) |
+| skills_dir | cartella delle skill relativa al repository (default `.codex/skills`) |
+| notes_dir | cartella dei file per task e dell'indice PLAN.md (default `local-notes`) |
+| languages | lingue del catalogo UI, per i gate di copy |
 
 Il validatore controlla separazione delle root risolvendo symlink, criteri e campi
 obbligatori; non è un validatore di configurazioni native Codex/Claude, né verifica
@@ -37,9 +41,9 @@ Ripeti separatamente per Webmail. Non condividere account o baseline implicitame
 `validate_config.mjs stage` rifiuta output esistenti o sovrapposti a repository, QA, log e skill.
 Se fallisce a metà lascia staging recuperabile: ispezionalo, non rilanciare sovrascrivendo.
 
-Il bundle contiene orchestratore portabile, sette ruoli, riferimenti, script,
-team.json e manifest con hash. I quattro workflow sono sezioni condivise in
-references/workflows.md. L'adapter Codex o Claude traduce questi incarichi nella
+Il bundle riproduce il layout del repository: orchestration-core, gli orchestratori
+degli stack scelti, gli adapter Claude Code, i subagent, team.json e il manifest
+con hash. I workflow sono sezioni di references/workflows.md di ogni stack. L'adapter Codex o Claude traduce questi incarichi nella
 sessione; nessun file nativo viene registrato. Prima dell'installazione seleziona
 una destinazione effettivamente riconosciuta dall'host, confronta con file esistenti
 e applica le regole di aggiornamento in generation.md. Nessuno script applica patch

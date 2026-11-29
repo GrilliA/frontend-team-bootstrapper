@@ -61,21 +61,22 @@ export function validateConfig(data, {checkPaths=true}={}) {
   return data;
 }
 
+// Template links resolve only once installed in a project, so templates/ is not link-checked here.
 const mdFiles = (root) => {
-  const out=[]; const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(e.isFile()&&e.name.endsWith('.md'))out.push(p);}};walk(root);return out;
+  const out=[]; const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory()){if(d===root&&e.name==='templates')continue;walk(p);}else if(e.isFile()&&e.name.endsWith('.md'))out.push(p);}};walk(root);return out;
 };
 export function validateSkill(root) {
   root=path.resolve(root); const skill=fs.readFileSync(path.join(root,'SKILL.md'),'utf8');
   require(skill.startsWith('---\n'),'Missing frontmatter'); const end=skill.indexOf('\n---',4); require(end>=0,'Invalid frontmatter');
   const fm=skill.slice(4,end); require(/^name:\s*frontend-team-bootstrapper\s*$/m.test(fm)&&/^description:\s*.+/m.test(fm),'Invalid skill metadata');
-  for(const f of ['agents/openai.yaml','metadata.json','scripts/obs_run.mjs','scripts/validate_config.mjs','tests/skill.test.mjs']) require(fs.statSync(path.join(root,f),{throwIfNoEntry:false})?.isFile(),'Missing '+f);
+  for(const f of ['agents/openai.yaml','metadata.json','install.sh','scripts/obs_run.mjs','scripts/validate_config.mjs','tests/skill.test.mjs','templates/orchestration-core/references/spec.md','templates/frontend-orchestrator/SKILL.md','templates/backend-orchestrator/SKILL.md','templates/claude-skills/frontend-orchestrator.md','templates/claude-skills/backend-orchestrator.md','templates/claude-agents/failure-analyzer.md']) require(fs.statSync(path.join(root,f),{throwIfNoEntry:false})?.isFile(),'Missing '+f);
   for(const file of mdFiles(root)) for(const match of fs.readFileSync(file,'utf8').matchAll(/\[[^\]]*\]\(([^)]+)\)/g)){
     const ref=match[1];if(ref.includes('://')||ref.startsWith('#'))continue;
     const local=path.resolve(path.dirname(file),decodeURIComponent(ref.split('#')[0]));
     require(exists(local)&&(fs.statSync(local).isFile()||fs.statSync(local).isDirectory()),`Broken link in ${path.basename(file)}: ${ref}`);
   }
   const meta=JSON.parse(fs.readFileSync(path.join(root,'metadata.json'),'utf8'));
-  require(meta.version==='2.1.0'&&meta.native_registration==='not-performed','Invalid package metadata'); return true;
+  const skillVersion=(fm.match(/^\s*version:\s*"?([0-9.]+)"?\s*$/m)||[])[1];require(meta.version===skillVersion&&meta.native_registration==='not-performed','Invalid package metadata'); return true;
 }
 
 const SKIP=new Set(['node_modules','.git','dist','build','.next','.nuxt','coverage','vendor','.venv','venv','__pycache__','.turbo','.cache','target','.idea','.vscode','out','storybook-static']);
@@ -115,23 +116,70 @@ export function scanRepo(root) {
   res.summary={shape_hypothesis:shape,has_frontend:fe,has_backend:be,has_database:'database'in res.stack,has_e2e:'test_e2e'in res.stack,has_visual_tests:'test_visual'in res.stack,has_ci:!!res.ci.length,has_container:'container'in res.stack,sub_packages:packages.slice(0,30),instruction_files_found:res.instruction_files.map(f=>f.path)};return res;
 }
 
+export const STACKS = {
+  fe: { skill: 'frontend-orchestrator', agents: ['fe-developer', 'fe-design-analyst', 'fe-qa', 'fe-reviewer'] },
+  be: { skill: 'backend-orchestrator', agents: ['be-developer', 'be-contract-analyst', 'be-api-qa', 'be-reviewer'] },
+};
+const SHARED_REFERENCES = ['core.md', 'spec.md', 'handoff.md', 'reporting.md', 'recovery.md', 'observability.md'];
+
+function fillPlaceholders(text, values) {
+  return text.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => (key in values ? values[key] : match));
+}
+
+function copyTemplate(source, target, values) {
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, fillPlaceholders(fs.readFileSync(source, 'utf8'), values));
+}
+
+function copyTemplateDir(source, target, values) {
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const from = path.join(source, entry.name);
+    const to = path.join(target, entry.name);
+    if (entry.isDirectory()) copyTemplateDir(from, to, values);
+    else if (entry.isFile()) copyTemplate(from, to, values);
+  }
+}
+
+// Stages the project bundle with the layout it will have under the repository root:
+// <skills_dir>/{orchestration-core,<stack skills>}, .claude/skills/<stack>/SKILL.md, .claude/agents/*.md.
 export function stageTeam(config, projectId, output) {
-  validateConfig(config);const project=config.projects.find(p=>p.id===projectId);require(project,'Unknown project');
-  const dest=canonical(path.resolve(output)),skill=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-  const protectedPaths=[...config.projects.flatMap(p=>[p.repo,p.qa_root,p.obs_root].filter(Boolean).map(canonical)),canonical(skill)];
-  require(!protectedPaths.some(p=>overlap(dest,p)),'Staging must be separate from repositories, QA, logs and source skill');require(!exists(dest),'Output exists: compare manifests; never overwrite');
-  fs.mkdirSync(path.dirname(dest),{recursive:true});fs.mkdirSync(dest);try{
-    fs.mkdirSync(path.join(dest,'references'));fs.mkdirSync(path.join(dest,'roles'));
-    const refs=['discovery.md','generation.md','workflows.md','qa.md','recovery.md','adapters.md','models-and-risk.md','observability.md'];
-    for(const n of refs)fs.copyFileSync(path.join(skill,'references',n),path.join(dest,'references',n));
-    fs.copyFileSync(project.context_file,path.join(dest,'references','project-context.md'));
-    fs.mkdirSync(path.join(dest,'scripts'));for(const n of ['obs_run.mjs','validate_config.mjs'])fs.copyFileSync(path.join(skill,'scripts',n),path.join(dest,'scripts',n));
-    const local={...config,projects:[project]};fs.writeFileSync(path.join(dest,'team.json'),JSON.stringify(local,null,2)+'\n');
-    for(const role of ROLES){const writer=role==='fe-developer';let body=`# ${role}\n\nProject: ${projectId}. Model profile: ${config.role_models[role]}.\nRead references/project-context.md, team.json and relevant workflow.\n`;body+=writer?'Write only explicitly assigned application paths.\n':'Read-only application access; QA writes only in the agreed external harness.\n';body+='Each assignment includes task id, dependencies, ownership, criteria and checkpoint. Return evidence, partial work, failures and unverified criteria. Apply references/recovery.md. Reviewer reports findings without editing; failure-analyzer distinguishes hypotheses from confirmed causes.\n';fs.writeFileSync(path.join(dest,'roles',role+'.md'),body);}
-    fs.writeFileSync(path.join(dest,'SKILL.md'),`---\nname: frontend-orchestrator\ndescription: Coordinate frontend workflows for ${projectId} with portable roles and external QA.\n---\n\n# Frontend orchestrator — ${projectId}\n\nRead [project context](references/project-context.md) and team.json first.\nCurrent repository instructions prevail over saved context. Use [discovery](references/discovery.md) when facts changed; clarify blocking requirements before generating or changing project files.\nChoose one of four [workflows](references/workflows.md): new-feature, bugfix, refactor, qa-only.\nUse [adapter](references/adapters.md) capabilities verified in this session; role prompts in roles/.\nUse [risk/model policy](references/models-and-risk.md), [observability](references/observability.md), [external QA](references/qa.md) and [recovery](references/recovery.md).\nRead [generation](references/generation.md) before applying generated files to a repository.\nDelegate only bounded authorized roles. Never claim independent review for self-review.\nDo not launch all roles by default. No native registration or project installation has been done.\n`);
-    const files={};const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else if(e.isFile())files[path.relative(dest,f).split(path.sep).join('/')]=crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');}};walk(dest);
-    fs.writeFileSync(path.join(dest,'bootstrap-manifest.json'),JSON.stringify({version:2,project:projectId,files},null,2)+'\n');return dest;
-  }catch(e){throw e;}
+  validateConfig(config); const project = config.projects.find(p => p.id === projectId); require(project, 'Unknown project');
+  const dest = canonical(path.resolve(output)), skill = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const protectedPaths = [...config.projects.flatMap(p => [p.repo, p.qa_root, p.obs_root].filter(Boolean).map(canonical)), canonical(skill)];
+  require(!protectedPaths.some(p => overlap(dest, p)), 'Staging must be separate from repositories, QA, logs and source skill'); require(!exists(dest), 'Output exists: compare manifests; never overwrite');
+  const stacks = project.stacks ?? ['fe']; require(Array.isArray(stacks) && stacks.length && stacks.every(s => s in STACKS), 'stacks must list fe and/or be');
+  const skillsDir = project.skills_dir ?? '.codex/skills'; require(!path.isAbsolute(skillsDir) && !skillsDir.split('/').includes('..'), 'skills_dir must be relative to the repository');
+  const values = {
+    PROJECT: projectId,
+    SKILLS_DIR: skillsDir,
+    NOTES_DIR: project.notes_dir ?? 'local-notes',
+    OBS_ROOT: project.obs_root,
+    QA_ROOT: project.qa_root ?? '<QA esterno da decidere>',
+    QA_PROJECT: project.qa_root ? path.basename(project.qa_root) : 'QA esterno',
+    LANGUAGES: (project.languages ?? []).join(', ') || '<lingue del catalogo>',
+  };
+  const templates = path.join(skill, 'templates');
+  fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.mkdirSync(dest);
+  const core = path.join(dest, skillsDir, 'orchestration-core');
+  copyTemplateDir(path.join(templates, 'orchestration-core'), core, values);
+  fs.mkdirSync(path.join(core, 'scripts'), { recursive: true }); fs.copyFileSync(path.join(skill, 'scripts', 'obs_run.mjs'), path.join(core, 'scripts', 'obs_run.mjs'));
+  for (const stack of stacks) {
+    const name = STACKS[stack].skill, stackDir = path.join(dest, skillsDir, name);
+    copyTemplateDir(path.join(templates, name), stackDir, values);
+    if (stack === 'fe' && project.context_file) fs.copyFileSync(project.context_file, path.join(stackDir, 'references', 'project-context.md'));
+    for (const ref of SHARED_REFERENCES) fs.symlinkSync(`../../orchestration-core/references/${ref}`, path.join(stackDir, 'references', ref));
+    fs.mkdirSync(path.join(stackDir, 'scripts')); fs.symlinkSync('../../orchestration-core/scripts/obs_run.mjs', path.join(stackDir, 'scripts', 'obs_run.mjs'));
+    const claudeSkill = path.join(dest, '.claude', 'skills', name);
+    copyTemplate(path.join(templates, 'claude-skills', `${name}.md`), path.join(claudeSkill, 'SKILL.md'), values);
+    const up = '../'.repeat(3) + skillsDir;
+    fs.symlinkSync(`${up}/${name}/references`, path.join(claudeSkill, 'references'));
+    fs.symlinkSync(`${up}/${name}/scripts`, path.join(claudeSkill, 'scripts'));
+    for (const agent of STACKS[stack].agents) copyTemplate(path.join(templates, 'claude-agents', `${agent}.md`), path.join(dest, '.claude', 'agents', `${agent}.md`), values);
+  }
+  copyTemplate(path.join(templates, 'claude-agents', 'failure-analyzer.md'), path.join(dest, '.claude', 'agents', 'failure-analyzer.md'), values);
+  const local = { ...config, projects: [project] }; fs.writeFileSync(path.join(dest, 'team.json'), JSON.stringify(local, null, 2) + '\n');
+  const files = {}; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.isFile()) files[path.relative(dest, f).split(path.sep).join('/')] = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } }; walk(dest);
+  fs.writeFileSync(path.join(dest, 'bootstrap-manifest.json'), JSON.stringify({ version: 3, project: projectId, stacks, skills_dir: skillsDir, files }, null, 2) + '\n'); return dest;
 }
 
 function parseFrontmatter(text){if(!text.startsWith('---\n'))return null;const end=text.indexOf('\n---',4);if(end<0)return null;const out={};for(const line of text.slice(4,end).split(/\r?\n/)){const m=line.match(/^([\w-]+):\s*(.*)$/);if(m)out[m[1]]=m[2].replace(/^['"]|['"]$/g,'');}return out;}

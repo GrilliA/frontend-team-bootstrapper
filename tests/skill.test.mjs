@@ -168,6 +168,20 @@ test('config validates isolation and staging never overwrites or stages inside r
   const duplicate = structuredClone(f.config); duplicate.projects[1].qa_root = duplicate.projects[0].qa_root; assert.throws(() => validateConfig(duplicate));
   const filesystemRoot = structuredClone(f.config); filesystemRoot.projects[0].obs_root = path.parse(f.root).root; assert.throws(() => validateConfig(filesystemRoot), /outside|isolated/i);
 });
+test('staging renders orchestrators, shared core links, Claude adapters and agents from templates', () => {
+  const f = fixture(); const config = structuredClone(f.config); config.projects[0].stacks = ['fe', 'be'];
+  const output = path.join(f.root, 'staged-full'); stageTeam(config, 'panel', output);
+  const skills = path.join(output, '.codex', 'skills');
+  for (const rel of ['orchestration-core/references/spec.md', 'frontend-orchestrator/SKILL.md', 'frontend-orchestrator/references/workflows.md', 'backend-orchestrator/references/workflows.md']) assert.ok(fs.existsSync(path.join(skills, rel)), rel);
+  assert.equal(fs.readlinkSync(path.join(skills, 'frontend-orchestrator', 'references', 'spec.md')), '../../orchestration-core/references/spec.md');
+  assert.ok(fs.readFileSync(path.join(skills, 'frontend-orchestrator', 'references', 'spec.md'), 'utf8').includes('Prova prima del codice'));
+  for (const agent of ['fe-developer', 'fe-reviewer', 'be-developer', 'be-reviewer', 'failure-analyzer']) assert.ok(fs.existsSync(path.join(output, '.claude', 'agents', agent + '.md')), agent);
+  assert.equal(fs.readlinkSync(path.join(output, '.claude', 'skills', 'backend-orchestrator', 'references')), '../../../.codex/skills/backend-orchestrator/references');
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.isFile() ? [path.join(d, e.name)] : []);
+  for (const file of walk(output).filter(x => x.endsWith('.md'))) assert.ok(!fs.readFileSync(file, 'utf8').includes('{{'), file);
+  const manifest = JSON.parse(fs.readFileSync(path.join(output, 'bootstrap-manifest.json'), 'utf8')); assert.deepEqual(manifest.stacks, ['fe', 'be']);
+});
+
 test('symlink QA root, nested repo, and non-root Git path are rejected', () => {
   const f = fixture(); const link = path.join(f.root, 'link'); fs.symlinkSync(f.repo, link, 'dir');
   const bad = structuredClone(f.config); bad.projects[0].qa_root = path.join(link, 'qa'); assert.throws(() => validateConfig(bad));
